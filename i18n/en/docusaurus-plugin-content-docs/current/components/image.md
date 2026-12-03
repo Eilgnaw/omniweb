@@ -40,6 +40,10 @@ Image doesn't download `https://...` on its own. Download and save the image wit
 
 See [File Manager](../api/fileManager.md) for the full rules.
 
+:::tip When an image isn't available
+The editor shows a placeholder so you can keep adjusting the layout. On the Home Screen, an image that is missing, has an invalid path, or can't be decoded stays blank instead of showing the placeholder.
+:::
+
 ## Adapt to Dark Mode
 
 Image can use separate light and dark images. It switches automatically with the system appearance. If you don't set a dark image, Dark Mode continues to use the light image.

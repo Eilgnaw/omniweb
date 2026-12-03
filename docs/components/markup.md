@@ -122,15 +122,31 @@ this.temperature = 26
 
 ## AI 与 MCP 工作流
 
-功能重新开放后，推荐顺序是：
+AWML 接口当前关闭，但 MCP 仍可以用语义化 Patch 编辑已经保存的原生布局。推荐顺序是：
 
-1. `get_markup_schema`：读取语法和完整属性列表。
-2. `get_guide`：查询组件与 JavaScript 接口说明。
-3. `validate_markup`：校验 `markup` 和可选 `type`，修复诊断。
-4. `create_widget`：传入名称、类型、`markup` 和可选 `jscode`。
-5. 修改已有小组件前先 `get_widget`，再把 `revision` 作为 `expectedRevision` 传给 `update_widget`。
+1. `get_guide`：先读取 Agent 约束、组件和 JavaScript 接口说明。
+2. `list_widgets` / `get_widget`：找到目标小组件，并取得语义化 `document` 和最新 `revision`。
+3. `patch_widget`：按组件 ID 修改属性、插入、删除或移动节点；也可以在同一个原子批次中更新 JavaScript、Setting 和名称。
+4. 视觉变化较大时先传 `dryRun: true`。App 会验证 Patch 并返回 PNG 预览，但不会保存或改变 revision。
+5. 正式提交时继续传入 `get_widget` 返回的 `expectedRevision`。发生冲突后重新读取，不要创建重名副本。
+6. 使用 `list_widget_versions` 查看历史，必要时通过 `restore_widget_version` 回滚。
+7. 完整完成用户当前请求后调用一次 `finish_editing`，让 App 收起 Agent 状态并解除同组件编辑保护。迭代修改期间或等待用户查看预览时不要调用。
 
-`markup` 与旧的 `layout/text` 参数互斥。校验不会保存小组件，也不会执行 JavaScript。
+`validate_widget` 会把问题分为 Error 和 Warning。Error 会阻止保存；固定尺寸、主要布局使用 offset、动态文字可能溢出等问题会作为 Warning 返回，并附上组件 ID 和修复建议。
+
+Agent 写入的 JavaScript 必须保持多行可读格式：使用 4 空格缩进、描述性变量名，并把数据读取、数据转换、变量输出和 Canvas 指令分段。压缩成一行或包含超长行的代码会被 MCP 拒绝。
+
+预览默认使用测试数据或最近缓存，不会执行 JavaScript。只有明确传入 `executeJS: true`，并在 App 的 MCP 高级设置里允许代码执行后，才会调用真实桥接接口。
+
+在 App 的 MCP 连接页选择“自然语言配置”，可以复制一段包含当前地址和 Token 的指令给 Agent。Agent 会按 Codex、Claude Code、Cursor 或其他客户端的实际配置方式添加服务，并用只读工具验证连接。
+
+AWML 功能重新开放后，才需要使用 `get_markup_schema`、`validate_markup` 和 `markup` 参数。`markup` 与旧的 `layout/text` 参数互斥；校验不会保存小组件，也不会执行 JavaScript。
+
+:::tip 布局原则
+优先使用 Stack、对齐、间距、内边距和 Spacer，让 Text、Icon、Date、Stack、Grid、Button 和 Spacer 默认跟随内容。固定宽高仍然可用，但会收到 Warning；只有设计确实需要明确边界时才保留，不要用 offset 完成主要排版。Image、非背景 Shape、Gauge 和 Canvas 更常需要明确绘制区域。
+
+全尺寸背景必须使用两个顶层同级 ZStack：第一个是设置背景色且只包含 Spacer 的背景层，第二个是只包含内容的内容层。不要把背景和内容放进同一个容器，也不要用指定组件画布宽高的 Rectangle 模拟背景。
+:::
 
 ## 限制
 

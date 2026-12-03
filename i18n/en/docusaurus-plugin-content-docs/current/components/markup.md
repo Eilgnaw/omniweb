@@ -122,15 +122,31 @@ A control widget uses `control-toggle` with `title`, `image`, `state`, `color`, 
 
 ## AI and MCP workflow
 
-When the feature is available again, use this order:
+The AWML interfaces are currently disabled, but MCP can still edit saved native layouts with semantic patches. Use this order:
 
-1. `get_markup_schema`: read the syntax and complete attribute list.
-2. `get_guide`: look up component and JavaScript API guidance.
-3. `validate_markup`: validate `markup` and an optional `type`, then fix diagnostics.
-4. `create_widget`: pass a name, type, `markup`, and optional `jscode`.
-5. Before editing, call `get_widget`, then pass its `revision` to `update_widget` as `expectedRevision`.
+1. `get_guide`: read the Agent contract, component guidance, and JavaScript API reference first.
+2. `list_widgets` / `get_widget`: find the target widget and get its semantic `document` and latest `revision`.
+3. `patch_widget`: update properties by element ID, or insert, remove, and move nodes. The same atomic batch can also update JavaScript, Setting, and the widget name.
+4. For a larger visual change, pass `dryRun: true` first. The app validates the patch and returns a PNG preview without saving or changing the revision.
+5. For the real commit, keep passing the `expectedRevision` from `get_widget`. If it conflicts, read again instead of creating a duplicate widget.
+6. Use `list_widget_versions` to inspect history and `restore_widget_version` when you need to roll back.
+7. Once the current user request is fully complete, call `finish_editing` exactly once so the app can hide Agent status and release same-widget editing protection. Don't call it between iterations or while waiting for preview feedback.
 
-`markup` is mutually exclusive with the older `layout/text` arguments. Validation doesn't save a widget or execute JavaScript.
+`validate_widget` separates issues into Errors and Warnings. Errors block saving. Fixed dimensions, primary-layout offsets, and dynamic text that may overflow return as Warnings with an element ID and a repair suggestion.
+
+JavaScript written by an Agent must remain readable multiline source. Use 4-space indentation, descriptive names, and separate sections for fetching data, transforming it, exporting variables, and building Canvas commands. MCP rejects minified one-line code and excessively long lines.
+
+Preview uses test data or the latest cache by default and doesn't run JavaScript. It calls real bridge APIs only when you explicitly pass `executeJS: true` and enable code execution in the app's advanced MCP settings.
+
+Choose Natural Language on the app's MCP connection screen to copy an instruction containing the current URL and token. The Agent adds the server using the actual configuration method for Codex, Claude Code, Cursor, or another client, then verifies it with read-only tools.
+
+When AWML becomes available again, use `get_markup_schema`, `validate_markup`, and the `markup` argument. `markup` is mutually exclusive with the older `layout/text` arguments. Validation doesn't save a widget or execute JavaScript.
+
+:::tip Layout rule
+Prefer Stacks, alignment, spacing, padding, and Spacer, and let Text, Icon, Date, Stack, Grid, Button, and Spacer follow their content by default. Fixed dimensions remain available but return a Warning; keep them only when the design genuinely needs a bounded area, and don't use offset for primary layout. Image, non-background Shape, Gauge, and Canvas more commonly need an explicit drawing area.
+
+A full-bleed background must use two top-level sibling ZStacks. The first is a background-colored layer containing only Spacer. The second contains only the content. Don't combine background and content in one container, and don't simulate a background with a Rectangle sized to the widget canvas.
+:::
 
 ## Limits
 

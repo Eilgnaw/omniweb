@@ -111,6 +111,27 @@ const publicCover = await AppleMusic.saveArtwork(256, publicPath)
 
 支持 `LD:`、`LL:`、`ID:`、`IL:` 路径，路径仍然只能位于当前小组件目录内。`saveArtwork()` 会覆盖同名文件并立即同步 App Group 运行缓存，但不会自动删除自定义文件；需要时使用 `FileManager.remove(path)` 清理。
 
+### 指定目录封面的下载尺寸
+
+`song()`、排行榜和搜索结果里的 `artworkURL` 固定为 `600 × 600`。只需要较小封面时，可以用歌曲 ID 生成指定像素的 CDN 地址：
+
+```js
+const song = await AppleMusic.nowPlaying()
+const fm = FileManager.local()
+const artworkPath = fm.library() + 'catalog-cover.jpg'
+this.catalogArtwork = ''
+
+if (song?.playbackStoreID) {
+  const artworkURL = await AppleMusic.artworkURL(song.playbackStoreID, 128)
+  if (artworkURL) {
+    await fm.download(new Request(artworkURL), artworkPath)
+    this.catalogArtwork = artworkPath
+  }
+}
+```
+
+尺寸范围为 `32...2048` 像素。这个方法由原生 MusicKit 调用 `Artwork.url(width:height:)`，不会下载原图后再裁切，也不依赖替换 URL 字符串。封面显示约 `64 pt` 时可以请求 `128`，显示约 `100...128 pt` 时建议请求 `256`。
+
 ## 控制播放
 
 所有控制方法都是异步方法，成功后返回最新的播放状态对象。
@@ -304,6 +325,7 @@ AppleMusic.nowPlaying() → Promise<object | null>
 AppleMusic.playbackState() → Promise<object>
 AppleMusic.artwork(size) → Promise<string | null> // LL: 文件路径
 AppleMusic.saveArtwork(size, nameOrPath) → Promise<string | null>
+AppleMusic.artworkURL(storeID, size) → Promise<string | null>
 
 AppleMusic.play() → Promise<object>
 AppleMusic.pause() → Promise<object>

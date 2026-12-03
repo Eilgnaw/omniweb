@@ -111,6 +111,27 @@ const publicCover = await AppleMusic.saveArtwork(256, publicPath)
 
 `LD:`, `LL:`, `ID:`, and `IL:` paths are supported, and the path must still belong to the current widget. `saveArtwork()` replaces a file with the same name and immediately mirrors it into the App Group runtime cache, but it doesn't remove custom files automatically. Use `FileManager.remove(path)` when cleanup is needed.
 
+### Choose the catalog artwork download size
+
+The `artworkURL` in `song()`, chart, and search results is fixed at `600 × 600`. When you only need a smaller cover, generate a CDN URL with a specific pixel size from the song ID:
+
+```js
+const song = await AppleMusic.nowPlaying()
+const fm = FileManager.local()
+const artworkPath = fm.library() + 'catalog-cover.jpg'
+this.catalogArtwork = ''
+
+if (song?.playbackStoreID) {
+  const artworkURL = await AppleMusic.artworkURL(song.playbackStoreID, 128)
+  if (artworkURL) {
+    await fm.download(new Request(artworkURL), artworkPath)
+    this.catalogArtwork = artworkPath
+  }
+}
+```
+
+The supported range is `32...2048` pixels. The native MusicKit implementation calls `Artwork.url(width:height:)`; it doesn't download and crop the original image or rely on URL string replacement. Request `128` for artwork displayed at about `64 pt`, or `256` for artwork displayed at about `100...128 pt`.
+
 ## Control playback
 
 Every control is asynchronous and returns the latest playback-state object when it succeeds.
@@ -304,6 +325,7 @@ AppleMusic.nowPlaying() → Promise<object | null>
 AppleMusic.playbackState() → Promise<object>
 AppleMusic.artwork(size) → Promise<string | null> // LL: file path
 AppleMusic.saveArtwork(size, nameOrPath) → Promise<string | null>
+AppleMusic.artworkURL(storeID, size) → Promise<string | null>
 
 AppleMusic.play() → Promise<object>
 AppleMusic.pause() → Promise<object>

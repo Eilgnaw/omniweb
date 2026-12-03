@@ -15,7 +15,7 @@ Request access in Omni under **Settings → Health Permission**. The user can ch
 | Data | Return value |
 | --- | --- |
 | Today's steps, distance, active energy, and flights | Number; use it directly |
-| Heart rate, body mass, activity rings, workouts, and sleep | JSON string; call `JSON.parse()` first |
+| Daily steps, vital signs, body mass, activity rings, workouts, and sleep | JSON string; call `JSON.parse()` first |
 
 ## Today's activity data
 
@@ -46,12 +46,66 @@ this.steps = await Health.getStepsBetween(start, end)
 
 Both arguments are millisecond timestamps.
 
+### Daily steps for the last N days
+
+For a trend chart, use one batch query instead of looping over `getStepsBetween` in JavaScript:
+
+```js
+const result = await Health.getDailySteps(7)
+const days = JSON.parse(result)
+
+this.values = days.map((item) => Math.round(item.value))
+this.today = this.values.at(-1) || 0
+```
+
+The argument is clamped to `1...31` days. Results are sorted by date ascending. Each item contains:
+
+```json
+{
+  "startDate": 1764604800000,
+  "endDate": 1764691200000,
+  "value": 8234
+}
+```
+
+`startDate` and `endDate` are millisecond timestamps, and `value` is the cumulative step count for that day. This method runs one HealthKit statistics collection query, which fits widget execution limits better.
+
+### Fitness trend summary
+
+When you need a step trend, today's distance, and today's flights together, use one native batch request:
+
+```js
+const result = await Health.getFitnessSummary(7)
+const fitness = JSON.parse(result)
+
+this.steps = Math.round(fitness.dailySteps.at(-1)?.value || 0)
+this.distance = Math.round(fitness.distanceToday) + " m"
+this.floors = Math.round(fitness.flightsClimbedToday)
+```
+
+Return shape:
+
+```json
+{
+  "dailySteps": [
+    { "startDate": 1764604800000, "endDate": 1764691200000, "value": 8234 }
+  ],
+  "distanceToday": 5859.4,
+  "flightsClimbedToday": 6
+}
+```
+
+The native side requests permission once and runs the three HealthKit statistics queries concurrently. This fits complex widget execution limits better than multiple sequential JavaScript calls.
+
 ## Heart rate
 
 | Method | Content |
 | --- | --- |
 | `Health.getLatestHeartRate()` | Most recent heart rate |
 | `Health.getRestingHeartRate()` | Most recent resting heart rate |
+| `Health.getHeartRateBetween(startMs, endMs)` | Heart rate in a time range |
+| `Health.getRestingHeartRateBetween(startMs, endMs)` | Resting heart rate in a time range |
+| `Health.getRespiratoryRateBetween(startMs, endMs)` | Respiratory rate in a time range |
 
 ```js
 const result = await Health.getLatestHeartRate()
@@ -70,6 +124,46 @@ Return shape:
   "date": 1700000000000
 }
 ```
+
+### Vital signs in a time range
+
+All three range methods use the same return shape. Both arguments are millisecond timestamps:
+
+```js
+const end = Date.now()
+const start = end - 8 * 60 * 60 * 1000
+
+const result = await Health.getHeartRateBetween(start, end)
+const heartRate = JSON.parse(result)
+
+this.averageBPM = heartRate.average == null
+  ? "--"
+  : Math.round(heartRate.average)
+```
+
+Return shape:
+
+```json
+{
+  "startDate": 1738854640763,
+  "endDate": 1738879690763,
+  "unit": "bpm",
+  "average": 58.2,
+  "minimum": 49,
+  "maximum": 76,
+  "samples": [
+    {
+      "startDate": 1738855000000,
+      "endDate": 1738855000000,
+      "value": 55
+    }
+  ]
+}
+```
+
+Heart rate and resting heart rate use `bpm`; respiratory rate uses `count/min`. `samples` is sorted by time ascending. When the range has no samples, `samples` is empty and `average`, `minimum`, and `maximum` are `null`.
+
+Resting heart rate is usually a daily summary, so a short range may contain no sample. Respiratory rate is typically recorded by Apple Watch; unsupported devices, missing wear time, sync delays, or denied access can also produce an empty result.
 
 ## Body mass
 
@@ -166,6 +260,72 @@ Return shape:
 | 5 | REM sleep | Yes |
 | 99 | Total sleep aggregated by Omni | — |
 
+### Last night's sleep and vital signs
+
+Use the combined method when you need sleep stages, sleeping heart rate, and respiratory rate together:
+
+```js
+const result = await Health.getLastSleepHealthDetail()
+const detail = JSON.parse(result)
+
+this.sleepHeartRate = detail.heartRate.average == null
+  ? "--"
+  : Math.round(detail.heartRate.average) + " bpm"
+this.sleepRespiratoryRate = detail.respiratoryRate.average == null
+  ? "--"
+  : detail.respiratoryRate.average.toFixed(1) + " breaths/min"
+```
+
+Pass a day offset to query the previous night:
+
+```js
+const result = await Health.getSleepHealthDetail(1)
+const previousNight = JSON.parse(result)
+```
+
+`daysAgo` uses `0` for the latest night, `1` for the previous night, and so on. It's clamped to `0...30`. Each night uses a local-time window from 6:00 PM to 6:00 PM the next day; the returned `startDate` and `endDate` still mark the actual sleep segments for that night. `Health.getLastSleepHealthDetail()` is equivalent to `Health.getSleepHealthDetail(0)`.
+
+Return shape:
+
+```json
+{
+  "startDate": 1738854640763,
+  "endDate": 1738879690763,
+  "sleepDatas": [
+    { "category": 3, "seconds": 15030 },
+    { "category": 99, "seconds": 22350 }
+  ],
+  "sleepSegments": [
+    {
+      "startDate": 1738854640763,
+      "endDate": 1738855510763,
+      "value": 3,
+      "sleepState": "sleepCore"
+    }
+  ],
+  "heartRate": {
+    "startDate": 1738854640763,
+    "endDate": 1738879690763,
+    "unit": "bpm",
+    "average": 58.2,
+    "minimum": 49,
+    "maximum": 76,
+    "samples": []
+  },
+  "respiratoryRate": {
+    "startDate": 1738854640763,
+    "endDate": 1738879690763,
+    "unit": "count/min",
+    "average": 15.2,
+    "minimum": 12.5,
+    "maximum": 18,
+    "samples": []
+  }
+}
+```
+
+`heartRate` and `respiratoryRate` use the same shape as the range methods, with the target night's actual sleep interval as their query range. If either vital sign has no samples, its section is still present with `null` statistics. The combined result is cached for about five minutes.
+
 ## Sleep segments from the last 48 hours
 
 Read raw segments when you need to draw a timeline:
@@ -208,14 +368,21 @@ Use `try...catch` and provide fallback content. Don't assume every method return
 ```js
 Health.getStepsToday() → Promise<number>
 Health.getStepsBetween(startMs, endMs) → Promise<number>
+Health.getDailySteps(days) → Promise<string>
+Health.getFitnessSummary(days) → Promise<string>
 Health.getActiveEnergyToday() → Promise<number>
 Health.getDistanceToday() → Promise<number>
 Health.getFlightsClimbedToday() → Promise<number>
 Health.getLatestHeartRate() → Promise<string>
 Health.getRestingHeartRate() → Promise<string>
+Health.getHeartRateBetween(startMs, endMs) → Promise<string>
+Health.getRestingHeartRateBetween(startMs, endMs) → Promise<string>
+Health.getRespiratoryRateBetween(startMs, endMs) → Promise<string>
 Health.getLatestBodyMass() → Promise<string>
 Health.getActivitySummaryToday() → Promise<string>
 Health.getRecentWorkouts(days) → Promise<string>
 Health.getLastSleepDetail() → Promise<string>
+Health.getLastSleepHealthDetail() → Promise<string>
+Health.getSleepHealthDetail(daysAgo) → Promise<string>
 Health.getSleepData() → Promise<string>
 ```
