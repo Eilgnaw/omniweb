@@ -43,8 +43,9 @@ console.log(data)
 | 保存状态、共享数据、用户设置 | [配置与设置](../api/config.md) |
 | 发起 HTTP 请求 | [网络请求](../api/network.md) |
 | 下载图片、读写文件 | [文件读写](../api/fileManager.md) |
-| 获取设备和屏幕信息 | [设备信息](../api/device.md) |
+| 获取设备、屏幕和电量信息 | [设备信息](../api/device.md) |
 | 获取坐标和地址 | [位置信息](../api/location.md) |
+| 转换农历日期 | [农历日期](../api/lunar.md) |
 | 控制刷新、判断调试环境 | [卡片控制](../api/control.md) |
 | 接收闪控球文字识别结果 | [捷径参数](../api/shortcut.md) |
 | 从外部运行卡片或打开 App | [URL Scheme 与 AppLink](../api/url-scheme.md) |

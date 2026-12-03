@@ -4,7 +4,7 @@ sidebar_position: 5
 
 # 设备信息
 
-`Device` 是只读全局对象，不需要 `await`。可以根据设备类型、语言、屏幕和 API 版本调整卡片内容。
+`Device` 是只读全局对象，不需要 `await`。可以根据设备类型、语言、屏幕、API 版本和电量调整卡片内容。
 
 ## 字段
 
@@ -51,6 +51,36 @@ let supportsAdvancedGauge = Device.sdkApiVersion >= 23
 let dpi = Device.densityDPI || 320
 ```
 
+## 电量信息
+
+```js
+const battery = Device.battery()
+
+let batteryText = `${battery.percent}%`
+let isCharging = battery.state === "charging"
+let batteryLevel = battery.level
+```
+
+`batteryLevel` 可以绑定到仪表的“当前值”；仪表“最小值”设为 `0`，“最大值”设为 `1`。
+
+| 字段 | 内容 |
+| --- | --- |
+| `state` | `unknown`、`charging`、`full` 或 `unplugged` |
+| `level` | `0` 到 `1` 的小数 |
+| `percent` | `0` 到 `100` 的电量百分比 |
+| `pluggedType` | `none`、`ac`、`usb` 或 `wireless` |
+| `capacityLevel` | `unknown`、`full`、`high`、`normal`、`low`、`warning`、`critical` 或 `shutdown` |
+| `health` | `unknown`、`good`、`overheat`、`overvoltage`、`cold` 或 `dead` |
+| `temperature` | 电池温度，单位为摄氏度 |
+| `voltage` | 电池电压，单位为微伏 |
+| `current` | 当前电流，单位为毫安；设备可能返回负值 |
+| `technology` | 电池技术名称；无法提供时为 `""` |
+| `isPresent` | 设备是否存在或支持电池 |
+
+电量是本次 JavaScript 运行开始时的快照。卡片刷新或重新运行代码后才会读取新值，不会在一次运行中持续变化。获取电量不需要额外授权。
+
+某些设备或模拟器可能无法提供完整的电池信息。此时状态字段使用 `unknown` 或 `none`，字符串为 `""`，数字为 `0`。
+
 ## 速查
 
 ```js
@@ -63,4 +93,5 @@ Device.locale
 Device.screenWidth
 Device.screenHeight
 Device.densityDPI
+Device.battery()
 ```
