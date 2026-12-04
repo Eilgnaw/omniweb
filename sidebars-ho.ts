@@ -48,6 +48,8 @@ const sidebars: SidebarsConfig = {
         'api/fileManager',
         'api/device',
         'api/location',
+        'api/lunar',
+        'api/calendar',
         'api/control',
         'api/shortcut',
         'api/url-scheme',
