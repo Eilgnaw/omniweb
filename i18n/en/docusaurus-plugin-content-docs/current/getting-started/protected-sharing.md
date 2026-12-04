@@ -96,7 +96,7 @@ An incorrect password shows a localized “Incorrect password. Try again.” mes
 
 Runtime settings, local renaming, and deletion always remain available. For example, after the author locks layout and code, the recipient can still enter settings such as a city, color, or account.
 
-The local MCP service follows the same permissions. Until access is unlocked, `get_widget` omits protected source and layout data, `update_widget` can't change JavaScript, Markup, component layout, or user-setting definitions, and `run_js` can't execute code with a protected widget ID. Creating widgets, syntax validation, and local renaming remain available.
+The local MCP service follows the same permissions. Until access is unlocked, `get_widget` omits protected source and layout data, `update_widget` and `patch_widget` can't change JavaScript, Markup, component layout, or user-setting definitions, `render_widget_preview` can't execute protected code, and `run_js` can't execute code with a protected widget ID. History listing and restoration also require component-editing access. Creating widgets, syntax validation, and local renaming remain available.
 
 :::warning The first import requires internet access
 The first import of a protected `.omni` file must contact the Omni backend. The app verifies itself and the file, checks the import quota, and obtains decryption authorization. After a successful import, the widget can run offline. After one successful password check, that app installation can also edit the unlocked content offline.

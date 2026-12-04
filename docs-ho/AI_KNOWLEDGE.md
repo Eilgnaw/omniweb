@@ -9,7 +9,7 @@ draft: true
 >
 > 适用范围：仅限 Omni Widgets 鸿蒙版，不要把 iOS 版、浏览器、SwiftUI、ArkTS 开发接口或其他卡片工具的行为混入答案。
 >
-> 最后核对：2026-11-22，依据当前鸿蒙版功能、用户文档与运行行为整理。
+> 最后核对：2026-12-03，依据当前鸿蒙版功能、用户文档与运行行为整理。
 
 ## 1. AI 回答规则
 
@@ -88,15 +88,18 @@ ${temperature}°
 
 ### 3.1 可用能力
 
-支持常见标准 JavaScript，以及 `async/await`、`Promise`、`Date`、`JSON`、`Math`、数组和对象操作。Omni 另外提供 `Request`、`Config`、`Shared`、`Setting`、`FileManager`、`Location`、`Device`、`Widget`、`$params` 等扩展接口。
+支持常见标准 JavaScript，以及 `async/await`、`Promise`、`Date`、`JSON`、`Math`、数组和对象操作。Omni 另外提供 `Request`、`Config`、`Shared`、`Setting`、`FileManager`、`Location`、`Lunar`、`Device`、`Widget`、`$params` 等扩展接口。
 
 ### 3.2 输出变量规则
 
-Omni 会自动收集脚本顶层使用 `const`、`let`、`var` 声明的变量，用于 `${...}` 绑定。
+Omni 会自动收集脚本顶层使用 `const`、`let`、`var` 声明的变量，用于 `${...}` 绑定。普通声明、对象解构和数组解构都可以使用；为兼容旧代码，`this.变量名 = 值` 也会输出对应变量。
 
 ```js
 const title = "今日天气"   // 可以绑定 ${title}
 let count = 3             // 可以绑定 ${count}
+const { city, weather } = { city: "北京", weather: "晴" }
+const [first, ...rest] = ["A", "B", "C"]
+this.poster = "https://example.com/poster.png"
 const _token = "secret"   // 下划线开头，不输出
 
 function load() {
@@ -109,20 +112,7 @@ function load() {
 - 不要自己写顶层 `return`。
 - `_` 开头的顶层变量会被视为私有变量，不进入绑定结果。
 - 函数内部变量不能直接绑定。
-- 顶层解构声明不会被自动收集。需要绑定时改成普通标识符声明。
-
-不推荐：
-
-```js
-const { title, value } = data
-```
-
-推荐：
-
-```js
-const title = data.title
-const value = data.value
-```
+- 函数本身不会作为绑定值输出；需要绑定函数的计算结果时，请把结果赋给顶层变量。
 
 ### 3.3 运行时间和失败回退
 
@@ -218,6 +208,7 @@ ${row.title}
 | 用户设置项 | `Setting` |
 | 当前卡片文件 | `FileManager` |
 | 坐标和地址 | `Location` |
+| 农历日期转换 | `Lunar` |
 | 设备信息 | `Device` |
 | 当前卡片信息 | `Widget` |
 | 外部调用和点击参数 | `$params` |
@@ -628,7 +619,7 @@ try {
 
 ## 10. `Device`：设备信息
 
-`Device` 是只读全局对象，不需要 `await`。
+`Device` 是只读全局对象，不需要 `await`。设备基础字段直接读取，电量通过 `Device.battery()` 获取。
 
 | 字段 | 内容 |
 | --- | --- |
@@ -646,6 +637,31 @@ let columns = Device.deviceType === "tablet" ? 4 : 2
 let greeting = Device.locale.startsWith("zh") ? "你好" : "Hello"
 let dpi = Device.densityDPI || 320
 ```
+
+电量示例：
+
+```js
+const battery = Device.battery()
+let batteryText = `${battery.percent}%`
+let isCharging = battery.state === "charging"
+let batteryLevel = battery.level
+```
+
+`Device.battery()` 返回本次 JavaScript 运行开始时的快照：
+
+| 字段 | 内容 |
+| --- | --- |
+| `state` | `unknown`、`charging`、`full`、`unplugged` |
+| `level` / `percent` | `0...1` 小数 / `0...100` 百分比 |
+| `pluggedType` | `none`、`ac`、`usb`、`wireless` |
+| `capacityLevel` | `unknown`、`full`、`high`、`normal`、`low`、`warning`、`critical`、`shutdown` |
+| `health` | `unknown`、`good`、`overheat`、`overvoltage`、`cold`、`dead` |
+| `temperature` | 摄氏度 |
+| `voltage` / `current` | 微伏 / 毫安；电流可能为负值 |
+| `technology` | 电池技术名称 |
+| `isPresent` | 是否存在或支持电池 |
+
+电量只在卡片刷新或重新运行代码时更新，不是持续监听。获取电量不需要额外授权。
 
 部分设备或模拟器可能无法提供全部字段；字符串可能是 `""`，数字可能是 `0`，应准备默认值。
 
@@ -843,11 +859,13 @@ https://omni.2f0.cn/ho/app/open-app/<包名>?ability=EntryAbility
 | --- | --- |
 | 显示 | `true` / `false` / `${show}` |
 | 背景色 | 纯色、渐变、普通/深色配色或变量 |
-| 圆角 | 数字、带单位长度、百分比或变量 |
+| 圆角 | 可统一设置，也可分别设置左上、右上、左下、右下；每一角支持长度、百分比或变量 |
 | 旋转角度 | 正负数字或变量 |
 | 不透明度 | `0` 到 `1` |
 
 “显示”为 `false` 时，组件和整棵子树不参与渲染。
+
+“圆角”编辑器默认同时调整四个角。进入详细编辑后可以分别设置左上、右上、左下、右下；四项相同数字会自动保存为统一圆角。独立圆角优先于旧的统一圆角值。
 
 ## 15. 颜色格式
 
@@ -1208,7 +1226,7 @@ let drawing = [
 
 1. 编辑器右上角选择“更多 → 添加至桌面”。
 2. 当前内容保存并绑定到新卡片。
-3. 如果系统不显示入口，可从桌面卡片库添加 Omni 卡片，再在系统编辑中选择同尺寸卡片。
+3. 如果系统不显示入口，可从桌面卡片库添加 Omni 卡片。卡片库预览和刚落桌的新卡显示“尚未选组件 / 长按·编辑”，长按后在系统编辑中选择同尺寸卡片。
 
 ### 17.3 添加到锁屏
 
@@ -1257,6 +1275,7 @@ let drawing = [
 - 首次导入受保护分享需要联网验证，并受授权设备数限制。
 - 受保护分享加密布局、代码、设置定义和随包资源；预览图、作者资料、组件简介和权限摘要仍可见。
 - 鸿蒙分享包只能由鸿蒙版导入，不能与 iOS 版互相导入。
+- 导入是否兼容以分享包的格式和内容协议为准，不按导出 App 的版本号直接拦截；较新版本导出的包在协议兼容时可由较旧版本导入。
 
 ## 19. 常用完整方案
 
@@ -1385,6 +1404,7 @@ try {
 | 循环 | 每个循环节点最多展开 50 条 |
 | 定时刷新 | 最小提交间隔 5 分钟；实际时间由系统决定 |
 | 位置 | 首次需在编辑器内完成授权；卡片后台不能弹授权 |
+| 农历 | `Lunar.getDates()` 每次最多转换 500 个时间戳 |
 | 本地图片 | 必须使用 `images/` 或 `files/` 前缀 |
 | 网格 | 不滚动 |
 | 列表 | 无分组吸顶、底部吸附、侧滑；应明确高度 |
@@ -1486,7 +1506,33 @@ AI 面向用户回答时应优先使用左侧名称。
 
 除非用户明确讨论数据文件或开发实现，否则不要用右侧名称主导说明。
 
-## 23. 知识边界
+## 23. `Lunar`：农历日期转换
+
+转换单个时间戳：
+
+```js
+const lunar = await Lunar.getDate(Date.now())
+let lunarText = `${lunar.month}月${lunar.day}日`
+```
+
+返回字段：
+
+| 字段 | 内容 |
+| --- | --- |
+| `cyclicalYear` | 干支纪年序号，范围 `1...60` |
+| `month` | 农历月份，范围 `1...12` |
+| `day` | 农历日期，范围 `1...30` |
+| `isLeapMonth` | 是否为闰月 |
+
+批量转换：
+
+```js
+const dates = await Lunar.getDates([Date.now(), Date.now() + 86400000])
+```
+
+批量结果顺序与时间戳顺序一致，一次最多转换 500 个时间戳。只关心日期时，建议传入当天中午的时间戳。匹配传统节日时通常应排除闰月。
+
+## 24. 知识边界
 
 - 本文件描述的是 Omni Widgets 鸿蒙版最新文档对应能力。
 - 某项功能在用户设备上不存在时，优先考虑用户版本较旧、设备形态或系统能力差异。
