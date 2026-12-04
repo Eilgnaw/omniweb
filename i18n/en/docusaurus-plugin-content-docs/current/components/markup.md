@@ -2,7 +2,7 @@
 sidebar_position: 13
 ---
 
-# AWidget Markup (AWML)
+# Omni Widgets Markup (AWML)
 
 :::warning Not available in the current release
 Layout source editing and its MCP interfaces are disabled in the App Store build. You don't need to learn or use AWML right now. Existing widgets continue using their saved native layouts.

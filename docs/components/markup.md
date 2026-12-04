@@ -2,7 +2,7 @@
 sidebar_position: 13
 ---
 
-# AWidget Markup（AWML）
+# Omni Widgets Markup（AWML）
 
 :::warning 当前版本暂未开放
 App Store 版本暂时关闭布局源码编辑和相关 MCP 接口。你现在不需要学习或使用 AWML；已有小组件会继续使用已保存的原生布局。
