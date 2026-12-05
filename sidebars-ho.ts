@@ -15,6 +15,7 @@ const sidebars: SidebarsConfig = {
         'getting-started/lock-screen',
         'getting-started/quickstart',
         'getting-started/share-protection',
+        'getting-started/mcp',
       ],
     },
     {
