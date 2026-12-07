@@ -25,7 +25,7 @@ See [Placeholder syntax](../getting-started/placeholder.md) for all supported fo
 | --- | --- |
 | Content | The text or placeholder to display |
 | Font size | A fixed number or placeholder such as `${size}` |
-| Font | A system or custom font |
+| Font | A system font, custom font, or placeholder such as `${titleFont}` |
 | Color | A solid or gradient foreground |
 | Line count | `0` means unlimited; `1` means one line |
 | Scale factor | How far long text may shrink to fit |
@@ -40,6 +40,7 @@ See [Placeholder syntax](../getting-started/placeholder.md) for all supported fo
 ```js
 this.title = "Unread"
 this.count = 12
+this.titleFont = Setting.string("titleFont")
 ```
 
 | Use | Content |
@@ -47,6 +48,7 @@ this.count = 12
 | Title | `${title}` |
 | Number | `${count}` |
 | Combined | `${title}: ${count} messages` |
+| Font | `${titleFont}` |
 
 :::tip When text doesn't fit
 Set the line count first, give the parent Stack a fixed width, then tune the scale factor and truncation. Starting with a tiny font makes short content lose its visual hierarchy too.

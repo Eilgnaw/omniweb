@@ -68,6 +68,10 @@ Set Content to `${target}` and Style to `timer`.
 Regular widgets can't run JS every second, but iOS updates Date text itself. For other ongoing values, use a [Live Activity](../api/control.md).
 :::
 
+## Font
+
+Choose a system or custom font directly, or bind `${variable}`. The variable should contain a font name from a user setting, such as `Setting.string("titleFont")`.
+
 ## Clipping
 
 Date can clip from the top, bottom, leading, or trailing edge. Use this to hide part of a timer. You can ignore these options for ordinary layouts.

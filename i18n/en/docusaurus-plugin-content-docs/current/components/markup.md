@@ -70,7 +70,7 @@ Layout and action behavior matches the corresponding native component. A `button
 | `data-source`, `columns` | Loop source and grid column count |
 | `open-url` | URL tap behavior from the native component |
 
-Numeric size and spacing don't accept variable bindings or CSS units. `${...}` reads a variable path; it doesn't evaluate a JavaScript expression.
+`font-name` and `font-size` accept variable bindings. Numeric size and spacing don't accept variable bindings or CSS units. `${...}` reads a variable path; it doesn't evaluate a JavaScript expression.
 
 ## Loops
 
