@@ -92,7 +92,7 @@ const icon = getValue("favorite")
 
 ## `Setting`：读取用户填写的设置
 
-分享模板时，用设置项让每个用户填写自己的城市、Token、颜色、图片或文件。
+分享模板时，用设置项让每个用户填写自己的城市、Token、颜色、字体、图片或文件。
 
 ### 在编辑器中创建
 
@@ -104,8 +104,9 @@ const icon = getValue("favorite")
 
 ```js
 this.token = Setting.string("token")       // 文本、选项、图标、颜色
-this.notify = Setting.bool("notify")       // 开关
-this.fontSize = Setting.number("fontSize") // 数字，未设置时为 0
+this.titleFont = Setting.string("titleFont") // 字体名称，可用于 fontName
+this.notify = Setting.bool("notify")         // 开关
+this.fontSize = Setting.number("fontSize")   // 数字，未设置时为 0
 
 const birthdayMs = Setting.date("birthday")
 const birthday = new Date(birthdayMs)       // 毫秒时间戳
@@ -123,6 +124,7 @@ this.background = Setting.image("background")
 ```
 
 把 Image 的类型设为“文件”，内容设为 `${background}`。`Setting.image()` 返回的是本地 `LL:` 路径，不是网络 URL。
+新选择的图片会以 PNG 保存，透明通道会被保留。
 
 ## 用 JavaScript 声明设置项
 
@@ -143,13 +145,20 @@ Setting.add({
   type: "select",
   options: ["light", "dark"]
 })
+
+Setting.add({
+  key: "titleFont",
+  name: "标题字体",
+  type: "font",
+  icon: "textformat"
+})
 ```
 
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
 | `key` | ✓ | 唯一标识，与 `Setting.xxx(key)` 对应 |
 | `name` | ✓ | 设置面板中的名称 |
-| `type` | ✓ | `text`、`toggle`、`select`、`icon`、`color` 或 `file` |
+| `type` | ✓ | `text`、`toggle`、`select`、`icon`、`color`、`font` 或 `file` |
 | `icon` |  | SF Symbol 名称，默认 `gearshape` |
 | `description` |  | 名称下方的说明 |
 | `options` | `select` 必填 | 字符串数组 |
