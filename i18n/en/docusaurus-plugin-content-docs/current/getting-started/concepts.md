@@ -19,6 +19,10 @@ Each type has a different size and system location. Start with the use case:
 
 The system limits color, interaction, and refresh behavior on each surface. Lock Screen widgets, for example, usually render in a single color.
 
+:::tip Configure a Lock Screen widget
+Lock Screen widgets don't use the Home Screen's “Edit Widget” long-press action. Touch and hold the Lock Screen, open Customize, open the widget area, then tap the Omni widget you've added and choose a saved widget of the same size from the app. Choose circular, rectangular, and inline widgets separately.
+:::
+
 ## 2. Layout defines the view; JS supplies the data
 
 A dynamic widget has three parts:

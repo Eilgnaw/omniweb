@@ -86,6 +86,8 @@ const icon = getValue("favorite")
 
 These APIs store strings by “widget type + system slot.” They're useful for lightweight state changed by a Button. Runs in the editor use debug slot `999`.
 
+For a multi-page widget, the index and page data usually belong to the widget itself, so store them in `Config`. Put the index in `getValue` / `setValue` only when each Home Screen slot of the same widget type should intentionally stay on a different page.
+
 :::warning Don't use this for important data
 iOS decides the slot. Removing, re-adding, or moving a widget can change it. Use `Config` for important data.
 :::

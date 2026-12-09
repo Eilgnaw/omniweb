@@ -10,7 +10,140 @@ sidebar_position: 8
 Request access in Omni under **Settings → Health Permission**. The user can change access for individual data types later in System Settings.
 :::
 
-## Return convention
+## Read multiple health metrics
+
+Select metrics with object fields, without type strings or mode constants. One call accepts up to 32 metrics:
+
+```js
+const data = await Health.query({
+  bodyTemperature: true,
+  oxygenSaturation: true,
+  heartRateVariabilitySDNN: true
+})
+this.temperature = data.bodyTemperature.value ?? "--"
+this.oxygen = data.oxygenSaturation.value ?? "--"
+this.hrv = data.heartRateVariabilitySDNN.value ?? "--"
+```
+
+Each field returns its own result with `type`, `kind`, `mode`, and `status`. Missing readable data resolves with `status: "empty"`, null numeric fields, and empty lists. A real zero remains `0` with status `"ok"`. HealthKit can't reliably distinguish denied read access from missing records, so don't infer authorization from empty results.
+
+### Query operations
+
+| Field option | Behavior |
+| --- | --- |
+| `true` or `{}` | Latest record for discrete metrics, events, correlations, and workouts; today's total for cumulative metrics; today's rings; current snapshot for characteristics and medications |
+| `{ latest: true }` | Latest sample; a cumulative type's latest record isn't its daily total |
+| `{ range: { startDate, endDate } }` | Raw records in an interval |
+| `{ daily: 7 }` | Last 7 local calendar days including today; accepts 1–366 days |
+| `{ summary: { startDate, endDate } }` | Statistics over the full readable interval |
+| `{ current: true }` | Current characteristic or medication list |
+
+Specify at most one operation per metric. Interval dates are increasing millisecond timestamps spanning at most 366 days. Quantities support `latest/range/daily/summary`; categories, correlations, workouts, moods, assessments, dose events, and vision prescriptions support `latest/range`; activity rings support `latest/range/daily`; characteristics and medication lists support only `current`. Unknown fields, invalid parameters, and unsupported combinations produce errors.
+
+```js
+const endDate = Date.now()
+const startDate = endDate - 86400000
+const data = await Health.query({
+  stepCount: { daily: 7 },
+  oxygenSaturation: { range: { startDate, endDate }, limit: 500 },
+  bodyTemperature: { latest: true, unit: "°F" },
+  bloodPressure: true
+})
+this.steps = data.stepCount.items.map(day => day.sum)
+this.systolic = data.bloodPressure.systolic ?? "--"
+```
+
+Cumulative statistics return `sum`; discrete statistics return `average`, `minimum`, and `maximum`. `daily.items` is sorted by date ascending. Empty daily buckets retain empty status and `null`, rather than being filled with zero. Statistics follow HealthKit aggregation rules and aren't calculated from truncated records. Generic sleep queries return raw stages; use the dedicated APIs below for sleep summaries.
+
+Raw range queries return the newest 500 records by default; `limit` accepts 1–2000. Quantities use `samples`; other records use `items`, alongside `limit`, `truncated`, and `order: "newestFirst"`. A `truncated: true` result is incomplete: narrow the interval to retrieve more detail. There's no continuation cursor. Medication lists also have a limit but no date ordering; they return `order: "unspecified"`.
+
+### Result shapes and units
+
+These are the main fields of a latest oxygen saturation result. Actual samples also include `sampleId`, `source`, allowlisted `metadata`, and applicable `coverage`:
+
+```json
+{
+  "type": "oxygenSaturation",
+  "kind": "quantity",
+  "mode": "latest",
+  "status": "ok",
+  "value": 98,
+  "unit": "%",
+  "startDate": 1796800000000,
+  "endDate": 1796800000000
+}
+```
+
+| Metric or category | Default unit or shape |
+| --- | --- |
+| `bodyTemperature` / `basalBodyTemperature` | `°C`; also supports `°F` and `K` |
+| `appleSleepingWristTemperature` | Absolute wrist temperature in `°C`, not the baseline deviation shown in Health |
+| Oxygen saturation, body fat, and other percentages | `%` on a 0–100 scale, such as 98 rather than 0.98 |
+| `heartRateVariabilitySDNN` / `heartRateVariabilityRMSSD` | `ms`; separate metrics for the two algorithms |
+| `bloodPressure` | `systolic` and `diastolic` from the same correlation, defaulting to `mmHg`; missing members are `null` |
+| `bloodGlucose` | `mg/dL`; also supports `mmol/L` |
+| Category records | Raw integer `value`, stable `state`, and dates; unknown values retain the integer with state `unknown` |
+| Food correlations | Nested nutrient `items`, each with its own type, value, and unit |
+| Mood / assessments | Mood kind, valence, labels, and associations, or score, risk, and answers; no additional diagnosis |
+| Medications / dose records | Medication concept, nickname, and schedule information, or scheduled/actual dose, dates, log status, and unit |
+| Vision prescriptions | Prescription type, issue/expiration dates, and left/right lens fields; units are `D`, `pD`, `deg`, and `mm` |
+
+Override a compatible unit through each metric's `unit` option. Quantities and all statistics are converted together. Incompatible units produce `invalid_unit`; multi-unit records don't accept a global unit. Medication concept identifiers are opaque strings for associating medications with dose records; don't parse their contents.
+
+### Type catalog and system versions
+
+`Health.types()` synchronously returns the complete capability catalog without reading personal data:
+
+```js
+const types = Health.types().items
+this.availableTypes = types.filter(item => item.available)
+// Each item includes type, kind, domain, minimumIOS, available, defaultMode, modes, defaultUnit, units, authorization, and states.
+```
+
+The registry covers 208 structured type entries: activity, mobility, body measurements, heart and breathing, hearing, nutrition, symptoms, reproductive health, sleep, characteristics, workouts, mood, assessments, medications, and vision prescriptions. `available` reflects system support only, not authorization or the presence of data.
+
+Mood and GAD7/PHQ9 assessments require iOS 18; medications and doses require iOS 26; hypertension events require iOS 26.2; HRV RMSSD, menopausal state, and bleeding after menopause require iOS 27. Unsupported versions produce `type_unavailable` with `minimumIOS`. ECG waveforms, heartbeat series, workout routes, audiograms, and clinical documents aren't included.
+
+### Authorization and coverage
+
+Request read access by domain in Settings. Medications and vision prescriptions use per-object system selection; dose events inherit access from their medication. Generic queries and new shortcuts don't present permission sheets or write Health data. “Requested” doesn't mean every type was granted.
+
+On iOS 27, when the system explicitly identifies limited history, sample results include `coverage.accessWindow: "limited"`, `earliestReadableDate`, `requestedStartDate`, and `effectiveStartDate`. Otherwise access is `"unknown"`, which doesn't mean full authorization. Partially readable daily buckets also include coverage information.
+
+### Batch errors
+
+All parameters are validated before execution. A failure during execution rejects with `HealthBatchError`: `results` retains successful/empty results, and `errors` maps failed metric names to errors. Missing samples aren't errors and don't fail the batch.
+
+```js
+let data
+try {
+  data = await Health.query({ bodyTemperature: true, oxygenSaturation: true })
+} catch (error) {
+  data = error.results ?? {}
+  console.log(error.errors ?? error.message)
+}
+this.oxygen = data.oxygenSaturation?.value ?? "--"
+```
+
+The native layer bounds concurrency. One JS call doesn't guarantee a single HealthKit query or a cross-type transactional snapshot. New queries don't persistently cache health records.
+
+## New convenience methods
+
+| Method | Content |
+| --- | --- |
+| `Health.latestBodyTemperature()` | Latest body temperature |
+| `Health.bodyTemperatureBetween(startMs, endMs)` | Body temperature records |
+| `Health.latestOxygenSaturation()` | Latest oxygen saturation |
+| `Health.oxygenSaturationBetween(startMs, endMs)` | Oxygen saturation records |
+| `Health.latestHeartRateVariability()` | Latest HRV SDNN |
+| `Health.heartRateVariabilityBetween(startMs, endMs)` | HRV SDNN records |
+| `Health.latestBloodPressure()` | Latest paired blood pressure |
+| `Health.bloodPressureBetween(startMs, endMs)` | Paired blood pressure records |
+| `Health.latestRespiratoryRate()` | Latest respiratory rate |
+
+These methods return one metric's result directly with `type/kind/mode/status`. Missing latest samples return empty status and null fields; range results use the same limits and truncation rules. Existing methods retain their fields, sorting, errors, and caching behavior.
+
+## Existing return conventions
 
 Every new method without the `get` prefix returns a JavaScript object directly. You don't need `JSON.parse()`:
 
@@ -391,6 +524,19 @@ const heartRate = JSON.parse(await Health.getLatestHeartRate())
 ## Quick reference
 
 ```js
+Health.query(selection) → Promise<object>
+Health.types() → { items: [...] }
+Health.latestBodyTemperature() → Promise<object>
+Health.bodyTemperatureBetween(startMs, endMs) → Promise<object>
+Health.latestOxygenSaturation() → Promise<object>
+Health.oxygenSaturationBetween(startMs, endMs) → Promise<object>
+Health.latestHeartRateVariability() → Promise<object>
+Health.heartRateVariabilityBetween(startMs, endMs) → Promise<object>
+Health.latestBloodPressure() → Promise<object>
+Health.bloodPressureBetween(startMs, endMs) → Promise<object>
+Health.latestRespiratoryRate() → Promise<object>
+
+
 Health.stepsToday() → Promise<object>
 Health.stepsBetween(startMs, endMs) → Promise<object>
 Health.dailySteps(days) → Promise<object>

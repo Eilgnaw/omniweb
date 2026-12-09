@@ -10,7 +10,140 @@ sidebar_position: 8
 在 Omni 的**设置 → 健康权限**中请求访问。用户可以随时到系统设置中调整具体数据类型的权限。
 :::
 
-## 返回约定
+## 批量读取健康指标
+
+用对象字段选择需要的指标，不用传类型字符串或模式常量。一次调用最多选择 32 项：
+
+```js
+const data = await Health.query({
+  bodyTemperature: true,
+  oxygenSaturation: true,
+  heartRateVariabilitySDNN: true
+})
+this.temperature = data.bodyTemperature.value ?? "--"
+this.oxygen = data.oxygenSaturation.value ?? "--"
+this.hrv = data.heartRateVariabilitySDNN.value ?? "--"
+```
+
+每个字段独立返回结果，包含 `type`、`kind`、`mode`、`status`。没有可读数据时正常返回 `status: "empty"`、数值 `null` 和空列表；真实零值仍是 `0`，状态为 `"ok"`。HealthKit 无法可靠区分拒绝读取与缺少记录，不要通过空结果推断授权。
+
+### 查询方式
+
+| 字段选项 | 行为 |
+| --- | --- |
+| `true` 或 `{}` | 离散指标、事件、关联和训练取最新记录；累计指标取今日总计；活动环取今日记录；特征和药物清单取当前快照 |
+| `{ latest: true }` | 最新一条样本；累计类型的单条记录不等于当天总量 |
+| `{ range: { startDate, endDate } }` | 原始区间记录 |
+| `{ daily: 7 }` | 包含今天的最近 7 个本地自然日，范围 1–366 天 |
+| `{ summary: { startDate, endDate } }` | 完整可读区间的统计 |
+| `{ current: true }` | 当前特征或药物清单 |
+
+每项最多指定一种查询方式。区间时间使用毫秒时间戳，必须递增且跨度不超过 366 天。数量支持 `latest/range/daily/summary`；分类、关联、训练、心境、评估、服药事件和视力处方支持 `latest/range`；活动环支持 `latest/range/daily`；特征和药物清单只支持 `current`。未知字段、无效参数和不支持的组合会报错。
+
+```js
+const endDate = Date.now()
+const startDate = endDate - 86400000
+const data = await Health.query({
+  stepCount: { daily: 7 },
+  oxygenSaturation: { range: { startDate, endDate }, limit: 500 },
+  bodyTemperature: { latest: true, unit: "°F" },
+  bloodPressure: true
+})
+this.steps = data.stepCount.items.map(day => day.sum)
+this.systolic = data.bloodPressure.systolic ?? "--"
+```
+
+累计统计返回 `sum`，离散统计返回 `average`、`minimum`、`maximum`。`daily.items` 按日期升序，空日桶保留空状态与 `null`，不自动补零。统计按 HealthKit 聚合规则计算，不从截断明细推算。通用睡眠查询返回原始阶段，需要睡眠汇总时使用下文的专用接口。
+
+原始区间明细默认最新 500 条，`limit` 支持 1–2000。数量明细放在 `samples`，其他记录放在 `items`，同时返回 `limit`、`truncated` 和 `order: "newestFirst"`。`truncated: true` 表示不完整，需要缩小时间范围；没有续查游标。药物清单也有数量上限，但没有日期排序，返回 `order: "unspecified"`。
+
+### 结果形态与单位
+
+最新血氧结果的主要字段如下。实际样本还包含 `sampleId`、`source`、白名单 `metadata` 和可用的 `coverage`：
+
+```json
+{
+  "type": "oxygenSaturation",
+  "kind": "quantity",
+  "mode": "latest",
+  "status": "ok",
+  "value": 98,
+  "unit": "%",
+  "startDate": 1796800000000,
+  "endDate": 1796800000000
+}
+```
+
+| 指标或类别 | 默认单位或结构 |
+| --- | --- |
+| `bodyTemperature` / `basalBodyTemperature` | `°C`，允许 `°F`、`K` |
+| `appleSleepingWristTemperature` | 绝对手腕温度 `°C`，不是健康 App 显示的基线温差 |
+| 血氧、体脂等百分比 | `%`，按 0–100 表示，例如 98，不是 0.98 |
+| `heartRateVariabilitySDNN` / `heartRateVariabilityRMSSD` | `ms`，两种算法是独立指标 |
+| `bloodPressure` | 同一关联中的 `systolic`、`diastolic`，默认 `mmHg`；缺失成员为 `null` |
+| `bloodGlucose` | `mg/dL`，允许 `mmol/L` |
+| 分类记录 | 原始整数 `value`、稳定名称 `state`、起止时间；未知值保留整数且 state 为 `unknown` |
+| 食物关联 | 嵌套 `items` 保留各营养项自己的类型、值与单位 |
+| 心境 / 评估 | 心境类别、valence、labels、associations，或 score、risk、answers；不附加诊断 |
+| 药物 / 服药记录 | 药物概念、昵称、计划信息，或计划/实际剂量、日期、记录状态和单位 |
+| 视力处方 | 处方类型、签发/到期日期、左右眼镜片字段；单位分别为 `D`、`pD`、`deg`、`mm` |
+
+每个指标可通过 `unit` 覆盖兼容单位，所有数值和统计字段一起换算。不兼容单位报 `invalid_unit`；多单位复合记录不接受全局单位。药物概念标识是不透明字符串，只用于关联药物和服药记录，不应解析其内容。
+
+### 类型清单与系统版本
+
+`Health.types()` 同步返回完整能力清单，不读取个人健康数据：
+
+```js
+const types = Health.types().items
+this.availableTypes = types.filter(item => item.available)
+// 每项包含 type、kind、domain、minimumIOS、available、defaultMode、modes、defaultUnit、units、authorization、states
+```
+
+注册表覆盖 208 个结构化类型入口，包括活动、移动能力、身体、心肺、听觉、营养、症状、生殖、睡眠、特征、训练、心境、评估、药物和视力处方。`available` 只代表系统支持，不代表授权或一定存在数据。
+
+心境和 GAD7/PHQ9 评估等需要 iOS 18；药物与服药记录需要 iOS 26；高血压事件需要 iOS 26.2；HRV RMSSD、更年期状态和绝经后出血需要 iOS 27。低版本请求会报 `type_unavailable` 并提供 `minimumIOS`。ECG 波形、心搏序列、训练路线、听力图和临床文档不在范围内。
+
+### 授权与查询覆盖
+
+在设置页按领域申请读取权限。药物和视力处方需要系统逐对象选择，服药事件随对应药物授权。通用查询和新增快捷方法不自动弹权限页，也不写入健康数据。“已请求”不表示全部类型均已获准。
+
+iOS 27 在系统明确返回有限历史窗口时，样本结果附带 `coverage.accessWindow: "limited"`、`earliestReadableDate`、`requestedStartDate`、`effectiveStartDate`。其他情况标为 `"unknown"`，不能解释为完全授权。部分可读的日桶也附带覆盖信息。
+
+### 批量错误
+
+参数在执行前整体校验。执行期间某项失败时，Promise 拒绝并返回 `HealthBatchError`：`results` 保留成功/空结果，`errors` 按指标名列出失败原因。没有样本不是错误，不会导致批量失败。
+
+```js
+let data
+try {
+  data = await Health.query({ bodyTemperature: true, oxygenSaturation: true })
+} catch (error) {
+  data = error.results ?? {}
+  console.log(error.errors ?? error.message)
+}
+this.oxygen = data.oxygenSaturation?.value ?? "--"
+```
+
+原生层限制并发，一次 JS 调用不保证只执行一条 HealthKit 查询，也不是跨类型事务快照。新查询不持久化缓存健康明细。
+
+## 新增常用快捷方法
+
+| 方法 | 内容 |
+| --- | --- |
+| `Health.latestBodyTemperature()` | 最新体温 |
+| `Health.bodyTemperatureBetween(startMs, endMs)` | 区间体温明细 |
+| `Health.latestOxygenSaturation()` | 最新血氧 |
+| `Health.oxygenSaturationBetween(startMs, endMs)` | 区间血氧明细 |
+| `Health.latestHeartRateVariability()` | 最新 HRV SDNN |
+| `Health.heartRateVariabilityBetween(startMs, endMs)` | 区间 HRV SDNN 明细 |
+| `Health.latestBloodPressure()` | 最新配对血压 |
+| `Health.bloodPressureBetween(startMs, endMs)` | 区间配对血压 |
+| `Health.latestRespiratoryRate()` | 最新呼吸频率 |
+
+这些方法直接返回单指标的上述结构，带 `type/kind/mode/status`。没有最新样本时返回空状态和 `null`；区间结果遵循相同上限与截断规则。原有方法的字段、排序、错误与缓存行为保持不变。
+
+## 原有接口的返回约定
 
 不带 `get` 前缀的新接口都直接返回 JavaScript 对象，不需要 `JSON.parse()`：
 
@@ -391,6 +524,19 @@ const heartRate = JSON.parse(await Health.getLatestHeartRate())
 ## 速查
 
 ```js
+Health.query(selection) → Promise<object>
+Health.types() → { items: [...] }
+Health.latestBodyTemperature() → Promise<object>
+Health.bodyTemperatureBetween(startMs, endMs) → Promise<object>
+Health.latestOxygenSaturation() → Promise<object>
+Health.oxygenSaturationBetween(startMs, endMs) → Promise<object>
+Health.latestHeartRateVariability() → Promise<object>
+Health.heartRateVariabilityBetween(startMs, endMs) → Promise<object>
+Health.latestBloodPressure() → Promise<object>
+Health.bloodPressureBetween(startMs, endMs) → Promise<object>
+Health.latestRespiratoryRate() → Promise<object>
+
+
 Health.stepsToday() → Promise<object>
 Health.stepsBetween(startMs, endMs) → Promise<object>
 Health.dailySteps(days) → Promise<object>
