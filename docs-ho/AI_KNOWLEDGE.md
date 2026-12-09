@@ -619,7 +619,7 @@ try {
 
 ## 10. `Device`：设备信息
 
-`Device` 是只读全局对象，不需要 `await`。设备基础字段直接读取，电量通过 `Device.battery()` 获取。
+`Device` 是只读全局对象，不需要 `await`。设备基础字段直接读取，电量通过 `Device.battery()` 获取，存储空间通过 `Device.totalDiskSpace()` 和 `Device.freeDiskSpace()` 获取。
 
 | 字段 | 内容 |
 | --- | --- |
@@ -664,6 +664,17 @@ let batteryLevel = battery.level
 电量只在卡片刷新或重新运行代码时更新，不是持续监听。获取电量不需要额外授权。
 
 部分设备或模拟器可能无法提供全部字段；字符串可能是 `""`，数字可能是 `0`，应准备默认值。
+
+存储空间示例：
+
+```js
+const totalBytes = Device.totalDiskSpace()
+const freeBytes = Device.freeDiskSpace()
+let usedBytes = Math.max(0, totalBytes - freeBytes)
+let freeGB = (freeBytes / 1024 / 1024 / 1024).toFixed(1)
+```
+
+两个方法同步返回 `number`，单位为 Byte，读取失败时返回 `0`。它们表示设备内置存储在本次 JavaScript 运行开始时的快照，卡片刷新或重新运行代码后才会更新，不包含外置存储或云存储。获取存储容量不需要额外授权；模拟器返回的是模拟器虚拟磁盘容量。
 
 ## 11. `Widget`、`$params` 与打开链接
 
