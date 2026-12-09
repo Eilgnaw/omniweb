@@ -70,7 +70,7 @@ this.temperature = 26
 | `data-source`、`columns` | 循环数据源和网格列数 |
 | `open-url` | 对应组件的 URL 点击行为 |
 
-数字尺寸和间距不接受变量绑定，也不能填写 CSS 单位。`${...}` 只读取变量路径，不执行 JavaScript 表达式。
+`font-name` 和 `font-size` 可以使用变量绑定。数字尺寸和间距不接受变量绑定，也不能填写 CSS 单位。`${...}` 只读取变量路径，不执行 JavaScript 表达式。
 
 ## 循环
 

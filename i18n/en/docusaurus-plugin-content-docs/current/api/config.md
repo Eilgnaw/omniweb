@@ -92,7 +92,7 @@ iOS decides the slot. Removing, re-adding, or moving a widget can change it. Use
 
 ## `Setting`: read values entered by the user
 
-When sharing a template, use settings so each person can enter their own city, token, color, image, or file.
+When sharing a template, use settings so each person can enter their own city, token, color, font, image, or file.
 
 ### Create settings in the editor
 
@@ -103,9 +103,10 @@ When sharing a template, use settings so each person can enter their own city, t
 ### Read by type
 
 ```js
-this.token = Setting.string("token")       // text, select, symbol, or color
-this.notify = Setting.bool("notify")       // toggle
-this.fontSize = Setting.number("fontSize") // number; 0 when unset
+this.token = Setting.string("token")         // text, select, symbol, or color
+this.titleFont = Setting.string("titleFont") // font name for fontName
+this.notify = Setting.bool("notify")         // toggle
+this.fontSize = Setting.number("fontSize")   // number; 0 when unset
 
 const birthdayMs = Setting.date("birthday")
 const birthday = new Date(birthdayMs)       // millisecond timestamp
@@ -123,6 +124,7 @@ this.background = Setting.image("background")
 ```
 
 Set the Image Type to File and Content to `${background}`. `Setting.image()` returns a local `LL:` path, not a network URL.
+Newly selected images are stored as PNG files, so their alpha channel is preserved.
 
 ## Declare settings from JavaScript
 
@@ -143,13 +145,20 @@ Setting.add({
   type: "select",
   options: ["light", "dark"]
 })
+
+Setting.add({
+  key: "titleFont",
+  name: "Title font",
+  type: "font",
+  icon: "textformat"
+})
 ```
 
 | Field | Required | Description |
 | --- | --- | --- |
 | `key` | ✓ | Unique ID matching `Setting.xxx(key)` |
 | `name` | ✓ | Label in the settings panel |
-| `type` | ✓ | `text`, `toggle`, `select`, `icon`, `color`, or `file` |
+| `type` | ✓ | `text`, `toggle`, `select`, `icon`, `color`, `font`, or `file` |
 | `icon` |  | SF Symbol name; defaults to `gearshape` |
 | `description` |  | Explanatory text below the name |
 | `options` | Required for `select` | Array of strings |
