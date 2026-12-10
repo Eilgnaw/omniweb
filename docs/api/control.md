@@ -60,7 +60,7 @@ endLiveActivity()
 
 - 远程启动需要 iOS 17.2 或更高版本。
 - 设备至少打开过一次 App，App 才能上传系统需要的推送信息。
-- 用户只需管理 App 中显示的一个 Push ID，也就是 `user_id`。不要向用户暴露 APNs Token。
+- 用户只需管理 App 中显示的一个 Push ID，也就是 `user_id`。系统推送 Token 由 App 和后台自动管理，无需复制、保存或填写。
 - `start`、`update`、`end` 使用同一组 `user_id` 和 `widget_id`。
 - 推送启动后，系统会异步建立更新通道。第一次 `update` 请等待几秒。
 
@@ -161,11 +161,11 @@ curl -X POST https://omni.umiibo.app/api/push \
 
 | `sound_mode` | 行为 |
 | --- | --- |
-| `custom` | 播放 App 内置的 `push_click.caf` |
+| `custom` | 播放 App 内置提示音 |
 | `system` | 播放系统默认声音 |
 | `silent` | 静默推送 |
 
-旧字段 `sound` 可以指定 App 内置声音文件，`silent: true` 会覆盖其他声音设置。
+旧字段 `sound` 仍用于兼容已有请求；`silent: true` 会覆盖其他声音设置。
 
 ## 速查
 

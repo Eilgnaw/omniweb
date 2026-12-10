@@ -24,10 +24,6 @@ if (musicAuthorization === 'notDetermined') {
 Calling `requestAuthorization()` during a widget refresh fails with `apple_music_authorization_requires_app`. Open Omni Widgets and run the authorization code once in the code editor first. When the user denies or restricts access, the other async APIs fail with `apple_music_not_authorized`.
 :::
 
-:::warning Catalog APIs also require the MusicKit App Service
-In Apple Developer's Certificates, Identifiers & Profiles, enable the MusicKit App Service for `com.eilgnaw.AWidget`. To request charts or recommendations directly during a Home Screen widget refresh, enable it for `com.eilgnaw.AWidget.AWidgetExtension` too. MusicKit uses the Bundle ID to generate the developer token for catalog requests automatically; this setting doesn't belong in the entitlements file.
-:::
-
 ## Get the current song
 
 ```js
@@ -89,7 +85,7 @@ The returned object contains `state`, `capturedAt`, `elapsedTime`, `playbackRate
 const artwork = await AppleMusic.artwork(512)
 ```
 
-The argument is the square artwork's side length in points, clamped from `32` through `1024`. Artwork is stored in the current widget's private cache using the song ID and immediately mirrored into the App Group runtime cache used by the Home Screen widget. The path changes after a track change, and only the current artwork file is kept in the cache. The method returns a ready-to-use `LL:` file path, or `null` when the current song has no artwork.
+The argument is the square artwork's side length in points, clamped from `32` through `1024`. The method returns a ready-to-use `LL:` file path. The path changes after a track change, and only the current artwork file is kept. It returns `null` when the current song has no artwork.
 
 Set the Image type to **File** and its content to `${artwork}`.
 
@@ -109,7 +105,7 @@ const publicPath = fm.documents() + 'music/current-cover.jpg'
 const publicCover = await AppleMusic.saveArtwork(256, publicPath)
 ```
 
-`LD:`, `LL:`, `ID:`, and `IL:` paths are supported, and the path must still belong to the current widget. `saveArtwork()` replaces a file with the same name and immediately mirrors it into the App Group runtime cache, but it doesn't remove custom files automatically. Use `FileManager.remove(path)` when cleanup is needed.
+`LD:`, `LL:`, `ID:`, and `IL:` paths are supported, and the path must still belong to the current widget. `saveArtwork()` replaces a file with the same name, but it doesn't remove other custom files automatically. Use `FileManager.remove(path)` when cleanup is needed.
 
 ### Choose the catalog artwork download size
 
@@ -130,7 +126,7 @@ if (song?.playbackStoreID) {
 }
 ```
 
-The supported range is `32...2048` pixels. The native MusicKit implementation calls `Artwork.url(width:height:)`; it doesn't download and crop the original image or rely on URL string replacement. Request `128` for artwork displayed at about `64 pt`, or `256` for artwork displayed at about `100...128 pt`.
+The supported range is `32...2048` pixels. Request `128` for artwork displayed at about `64 pt`, or `256` for artwork displayed at about `100...128 pt`. You don't need to rewrite the URL or download and crop the original image yourself.
 
 ## Control playback
 

@@ -80,7 +80,7 @@ const result = await fm.download(request, path)
 console.log(result.path, result.status, result.mimeType, result.size, result.cached)
 ```
 
-`download()` 会保留 `Request` 上设置的请求方法、请求头和 body。响应直接写入临时文件，成功后再替换目标文件，不会创建 JavaScript 字节数组。
+`download()` 会保留 `Request` 上设置的请求方法、请求头和 body，并把响应直接保存到目标文件，不会把整个文件加载进 JavaScript 内存。
 
 返回对象包含：
 
@@ -90,7 +90,7 @@ console.log(result.path, result.status, result.mimeType, result.size, result.cac
 | `status` | HTTP 状态码 |
 | `mimeType` | 响应 MIME 类型 |
 | `size` | 保存后的文件字节数 |
-| `cached` | 是否已经同步到小组件运行缓存 |
+| `cached` | 文件是否已经可供桌面小组件立即读取 |
 
 非 `2xx` HTTP 响应、无效文件路径、网络失败或落盘失败都会拒绝 Promise。旧的 `fetch() + fm.saveImage()` 仍然可用，但只建议用于很小的二进制数据。
 

@@ -143,7 +143,7 @@ Setting opacity to `0` may leave the layout and hit-testing area in place, so it
 - Don't use a global variable for state that must survive refreshes. Every widget timeline runs in a new JavaScript context.
 
 :::warning Omni's Promise has no static combinators
-Bridge results support `await`, but `Promise.all()`, `Promise.race()`, and `Promise.allSettled()` aren't available. Await each bridge call separately and provide error handling or a cached fallback:
+Omni's asynchronous APIs support `await`, but `Promise.all()`, `Promise.race()`, and `Promise.allSettled()` aren't available. Await each call separately and provide error handling or a cached fallback:
 
 ```js
 const current = await Weather.current()
@@ -152,26 +152,17 @@ const daily = await Weather.daily(5)
 ```
 :::
 
-## Check a Button with MCP
+## If a Button doesn't respond
 
-`validate_js` only checks syntax. Use `run_js` when you need to verify bridge calls, state, and logs:
+Check in this order:
 
-1. Read the latest main JS with `get_widget`.
-2. Append the Button Content to the main JS, for example `await btnWeather()`.
-3. Call `run_js` with the same `widgetId` and widget type.
-4. Check `logs` for `[error]`, then confirm the index, Hidden variables, and page data in `dataJSON`.
-5. Run every Button separately and test at least one full cycle, such as “Overview → Weather → Calendar → Overview.”
+1. Run the main JavaScript in the editor first and make sure the console has no errors.
+2. Confirm that the function called from Button Content is defined in the main JavaScript, with exactly the same spelling and capitalization.
+3. Add `console.log()` at the beginning and end of the handler to confirm that a tap runs the whole function.
+4. Make sure state that must survive a refresh is written to `Config` or `setValue()`.
+5. If the state changed but the interface didn't, check the related component placeholders and Hidden properties.
 
-A common debugging mistake is checking only the index and ignoring `logs`. A data initializer may throw after the page state changes, leaving the previous timeline on screen.
-
-:::warning Always inspect the result after changing or running JS
-Don't treat a completed `replace_jscode`, `patch_widget`, or `run_js` call as proof that the code worked:
-
-- Check the tool's top-level error state and `errors` first.
-- When executing JS, inspect the complete `logs`, not only the final `[result]`.
-- Confirm that key variables exist in `dataJSON`, have the expected types, and aren't unexpected `"--"` values, empty arrays, or stale cached values.
-- If you find `[error]`, a JavaScript exception, or missing key output, fix it and run the code again before reporting success.
-:::
+Tap every Button at least once. For a multi-page widget, complete one full navigation cycle and confirm that every page opens and returns correctly.
 
 ## Example: toggle a favorite
 

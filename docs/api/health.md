@@ -125,7 +125,7 @@ try {
 this.oxygen = data.oxygenSaturation?.value ?? "--"
 ```
 
-原生层限制并发，一次 JS 调用不保证只执行一条 HealthKit 查询，也不是跨类型事务快照。新查询不持久化缓存健康明细。
+一次批量调用可能需要读取多个健康数据类型，各项结果也不保证来自完全相同的采样时刻。Omni 不会长期保存查询到的健康明细。
 
 ## 新增常用快捷方法
 
@@ -153,7 +153,7 @@ this.oxygen = data.oxygenSaturation?.value ?? "--"
 
 ## 今日活动数据
 
-这些方法读取当地零点到现在的累计值，内部缓存约 5 分钟。
+这些方法读取当地零点到现在的累计值。结果会缓存约 5 分钟。
 
 | 方法 | 单位 |
 | --- | --- |
@@ -208,7 +208,7 @@ this.today = this.values.at(-1) || 0
 
 ### 健身趋势汇总
 
-同时需要步数趋势、今日距离和楼层时，使用一个原生批量请求：
+同时需要步数趋势、今日距离和楼层时，使用一次批量调用：
 
 ```js
 const fitness = await Health.fitnessSummary(7)
@@ -230,7 +230,7 @@ this.floors = Math.round(fitness.flightsClimbedToday)
 }
 ```
 
-原生端只请求一次权限，并发完成三个 HealthKit 统计查询，比在 JS 中连续调用多个方法更适合复杂小组件。
+这次调用会一起准备三项结果，比在 JavaScript 中连续调用多个方法更适合复杂小组件。
 
 ## 心率
 

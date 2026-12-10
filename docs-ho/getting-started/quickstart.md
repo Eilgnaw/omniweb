@@ -2,9 +2,9 @@
 sidebar_position: 4
 ---
 
-# 速查地图
+# 文档地图
 
-第一次使用请先看[做出第一个卡片](./first-widget.md)。已经熟悉编辑器时，可以从这里直接跳到答案。
+第一次使用请先看[做出第一个卡片](./first-widget.md)。已经熟悉编辑器时，可以从这里按目标直接跳到答案。
 
 ## 常用语法
 
@@ -18,7 +18,7 @@ ${list.0}        数组项
 ## 常用 JavaScript
 
 ```js
-const data = await new Request(url).fetchJSON()
+const data = await new Request("https://2f0.cn/api/omni").fetchJSON()
 
 Config.set("count", 1)
 const count = Config.get("count", 0)

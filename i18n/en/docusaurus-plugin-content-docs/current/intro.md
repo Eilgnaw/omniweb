@@ -15,10 +15,12 @@ Go straight to [Build your first widget](./getting-started/first-widget.md). In 
 | Goal | Start here |
 | --- | --- |
 | Build your first widget | [Build your first widget](./getting-started/first-widget.md) |
+| Jump to syntax, a component, or an API | [Documentation map](./getting-started/quickstart.md) |
 | Understand how Omni works | [Core concepts](./getting-started/concepts.md) |
 | Show JavaScript data in components | [Placeholder syntax](./getting-started/placeholder.md) |
-| Look up text, image, and container behavior | [Components](./components/text.md) |
-| Use network, weather, health, or calendar data | [JavaScript APIs](./api/network.md) |
+| Look up text, image, and container behavior | [Components](./getting-started/quickstart.md#find-a-component-by-goal) |
+| Use network, weather, health, or calendar data | [JavaScript APIs](./getting-started/quickstart.md#find-an-api-by-goal) |
+| Export a widget and restrict editing or resharing | [Sharing and editing permissions](./getting-started/protected-sharing.md) |
 
 ## What can Omni build?
 

@@ -125,7 +125,7 @@ try {
 this.oxygen = data.oxygenSaturation?.value ?? "--"
 ```
 
-The native layer bounds concurrency. One JS call doesn't guarantee a single HealthKit query or a cross-type transactional snapshot. New queries don't persistently cache health records.
+A batch call may need to read several health data types, and its values aren't guaranteed to come from the exact same sample time. Omni doesn't keep the returned health records permanently.
 
 ## New convenience methods
 
@@ -153,7 +153,7 @@ Every new method without the `get` prefix returns a JavaScript object directly. 
 
 ## Today's activity data
 
-These methods read the cumulative value from local midnight to now. Results are cached internally for about five minutes.
+These methods read the cumulative value from local midnight to now. Results are cached for about five minutes.
 
 | Method | Unit |
 | --- | --- |
@@ -208,7 +208,7 @@ The argument is clamped to `1...31` days. Results are sorted by date ascending. 
 
 ### Fitness trend summary
 
-When you need a step trend, today's distance, and today's flights together, use one native batch request:
+When you need a step trend, today's distance, and today's flights together, use one batch call:
 
 ```js
 const fitness = await Health.fitnessSummary(7)
@@ -230,7 +230,7 @@ Return shape:
 }
 ```
 
-The native side requests permission once and runs the three HealthKit statistics queries concurrently. This fits complex widget execution limits better than multiple sequential JavaScript calls.
+This call prepares all three results together, which fits complex widget execution limits better than several sequential JavaScript calls.
 
 ## Heart rate
 

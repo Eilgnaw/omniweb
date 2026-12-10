@@ -1,9 +1,9 @@
 {
-  "label": "接口文档",
+  "label": "JavaScript API",
   "position": 3,
   "collapsed": false,
   "link": {
     "type": "generated-index",
-    "description": "在 JavaScript 中联网、保存配置，并读取文件、位置、农历、设备和外部调用参数。"
+    "description": "按数据与状态、文件与系统数据、外部调用查找鸿蒙版 JavaScript 能力。"
   }
 }
