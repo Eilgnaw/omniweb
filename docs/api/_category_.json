@@ -1,8 +1,8 @@
 {
-    "label": "接口文档",
+    "label": "JavaScript API",
     "position": 3,
     "link": {
         "type": "generated-index",
-        "description": "在 JavaScript 中联网、保存配置，并读取位置、天气、健康、日历和设备数据。"
+        "description": "按数据与状态、系统数据、工具与界面查找 Omni 提供的 JavaScript 能力。"
     }
 }

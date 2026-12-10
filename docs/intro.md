@@ -15,10 +15,12 @@ Omni Widgets 让你用可视化编辑器制作 iOS 小组件。先摆好文字�
 | 目标 | 从这里开始 |
 | --- | --- |
 | 第一次做小组件 | [做出第一个小组件](./getting-started/first-widget.md) |
+| 快速定位语法、组件或 API | [文档地图](./getting-started/quickstart.md) |
 | 先了解 Omni 的工作方式 | [基础概念](./getting-started/concepts.md) |
 | 把 JS 数据显示到组件上 | [占位符语法](./getting-started/placeholder.md) |
-| 查文字、图片、容器等用法 | [组件](./components/text.md) |
-| 联网、读天气、健康或日历 | [JavaScript 接口](./api/network.md) |
+| 查文字、图片、容器等用法 | [组件文档](./getting-started/quickstart.md#按目标找组件) |
+| 联网、读天气、健康或日历 | [JavaScript API](./getting-started/quickstart.md#按目标找-api) |
+| 导出并限制编辑或转发 | [分享与编辑权限](./getting-started/protected-sharing.md) |
 
 ## Omni 能做什么？
 

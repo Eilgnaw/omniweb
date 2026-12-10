@@ -7,13 +7,13 @@
     "message": "OmniWidgets Logo",
     "description": "The alt text of navbar logo"
   },
-  "item.label.入门": {
-    "message": "Getting Started",
-    "description": "Navbar item with label 入门"
+  "item.label.iOS 入门": {
+    "message": "iOS Getting Started",
+    "description": "Navbar item with label iOS 入门"
   },
-  "item.label.组件 & 接口": {
-    "message": "Components & APIs",
-    "description": "Navbar item with label 组件 & 接口"
+  "item.label.iOS 文档": {
+    "message": "iOS Docs",
+    "description": "Navbar item with label iOS 文档"
   },
   "item.label.更新日志": {
     "message": "Changelog",

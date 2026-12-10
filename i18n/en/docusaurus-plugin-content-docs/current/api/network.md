@@ -80,7 +80,7 @@ const result = await fm.download(request, path)
 console.log(result.path, result.status, result.mimeType, result.size, result.cached)
 ```
 
-`download()` keeps the method, headers, and body configured on the `Request`. The response goes straight to a temporary file and replaces the destination only after the download succeeds, without creating a JavaScript byte array.
+`download()` keeps the method, headers, and body configured on the `Request`, saves the response directly to the destination, and doesn't load the whole file into JavaScript memory.
 
 The returned object contains:
 
@@ -90,7 +90,7 @@ The returned object contains:
 | `status` | HTTP status code |
 | `mimeType` | Response MIME type |
 | `size` | Saved file size in bytes |
-| `cached` | Whether the widget runtime cache was updated |
+| `cached` | Whether the file is ready for immediate use by the Home Screen widget |
 
 The Promise rejects for non-`2xx` HTTP responses, invalid file paths, network failures, or file write failures. The old `fetch() + fm.saveImage()` flow still works, but it's only recommended for very small binary values.
 

@@ -130,7 +130,7 @@ Newly selected images are stored as PNG files, so their alpha channel is preserv
 
 ## Declare settings from JavaScript
 
-When running in the editor, `Setting.add()` can place declarations in the settings panel's staging area:
+When running in the editor, `Setting.add()` can add settings to the panel or update the description of existing settings:
 
 ```js
 Setting.add({

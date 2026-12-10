@@ -60,7 +60,7 @@ Remote `start`, `update`, and `end` only render variables from `content_state.da
 
 - Remote start requires iOS 17.2 or later.
 - The device must have opened the app at least once so the app can upload the required system push information.
-- Users only manage the one Push ID shown in the app, sent as `user_id`. Don't expose APNs tokens to them.
+- You only manage the one Push ID shown in the app, sent as `user_id`. The app and backend manage the system push tokens automatically, so you don't need to copy, store, or enter them.
 - `start`, `update`, and `end` use the same `user_id` and `widget_id` pair.
 - After a remote start, the system creates the update channel asynchronously. Wait a few seconds before the first `update`.
 
@@ -161,11 +161,11 @@ The request still needs the same `user_id` and `widget_id`, plus a new `timestam
 
 | `sound_mode` | Behavior |
 | --- | --- |
-| `custom` | Plays the bundled `push_click.caf` |
+| `custom` | Plays Omni's built-in alert sound |
 | `system` | Plays the system default sound |
 | `silent` | Sends a silent push |
 
-The legacy `sound` field can name a bundled sound file. `silent: true` overrides every other sound setting.
+The legacy `sound` field remains for compatibility with existing requests. `silent: true` overrides every other sound setting.
 
 ## Quick reference
 

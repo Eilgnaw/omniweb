@@ -24,10 +24,6 @@ if (musicAuthorization === 'notDetermined') {
 小组件刷新时调用 `requestAuthorization()` 会以 `apple_music_authorization_requires_app` 失败。请先打开 Omni Widgets，在代码编辑器中运行一次授权代码。用户拒绝或限制访问时，其他异步 API 会以 `apple_music_not_authorized` 失败。
 :::
 
-:::warning 目录接口还需要启用 MusicKit App Service
-在 Apple Developer 的 Certificates, Identifiers & Profiles 中，为 `com.eilgnaw.AWidget` 启用 MusicKit App Service。若要在桌面小组件刷新时直接请求排行榜或推荐，也要为 `com.eilgnaw.AWidget.AWidgetExtension` 启用。MusicKit 会根据 Bundle ID 自动生成目录请求需要的开发者 Token；这项配置不写在 entitlements 文件里。
-:::
-
 ## 获取当前歌曲
 
 ```js
@@ -89,7 +85,7 @@ const progress = playback.elapsedTime
 const artwork = await AppleMusic.artwork(512)
 ```
 
-参数是正方形封面的边长，单位为点，有效范围会限制在 `32` 到 `1024`。封面会按歌曲 ID 保存到当前小组件的私有缓存，并立即同步到桌面小组件使用的 App Group 运行缓存。返回值是可直接使用的 `LL:` 文件路径；切歌后路径会变化，目录中只保留当前封面文件。当前歌曲没有封面时返回 `null`。
+参数是正方形封面的边长，单位为点，有效范围会限制在 `32` 到 `1024`。返回值是可直接使用的 `LL:` 文件路径；切歌后路径会变化，并只保留当前封面文件。当前歌曲没有封面时返回 `null`。
 
 把 Image 的类型设为“文件”，内容设为 `${artwork}`。
 
@@ -109,7 +105,7 @@ const publicPath = fm.documents() + 'music/current-cover.jpg'
 const publicCover = await AppleMusic.saveArtwork(256, publicPath)
 ```
 
-支持 `LD:`、`LL:`、`ID:`、`IL:` 路径，路径仍然只能位于当前小组件目录内。`saveArtwork()` 会覆盖同名文件并立即同步 App Group 运行缓存，但不会自动删除自定义文件；需要时使用 `FileManager.remove(path)` 清理。
+支持 `LD:`、`LL:`、`ID:`、`IL:` 路径，路径仍然只能位于当前小组件目录内。`saveArtwork()` 会覆盖同名文件，但不会自动删除其他自定义文件；需要时使用 `FileManager.remove(path)` 清理。
 
 ### 指定目录封面的下载尺寸
 
@@ -130,7 +126,7 @@ if (song?.playbackStoreID) {
 }
 ```
 
-尺寸范围为 `32...2048` 像素。这个方法由原生 MusicKit 调用 `Artwork.url(width:height:)`，不会下载原图后再裁切，也不依赖替换 URL 字符串。封面显示约 `64 pt` 时可以请求 `128`，显示约 `100...128 pt` 时建议请求 `256`。
+尺寸范围为 `32...2048` 像素。封面显示约 `64 pt` 时可以请求 `128`，显示约 `100...128 pt` 时建议请求 `256`；无需自己替换 URL 或下载原图后裁切。
 
 ## 控制播放
 

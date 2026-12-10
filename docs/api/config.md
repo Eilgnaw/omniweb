@@ -130,7 +130,7 @@ this.background = Setting.image("background")
 
 ## 用 JavaScript 声明设置项
 
-在编辑器中运行时，`Setting.add()` 可以把声明放进设置面板的暂存区：
+在编辑器中运行时，`Setting.add()` 可以把设置项添加到设置面板，或更新已有设置项的说明：
 
 ```js
 Setting.add({

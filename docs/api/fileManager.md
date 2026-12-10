@@ -65,7 +65,7 @@ this.imagePath = path
 
 把 Image 组件的类型设为“文件”，内容设为 `${imagePath}`。
 
-`download()` 会把响应直接写入文件，适合需要请求头的图片，也能避免大图片在 JavaScript 与原生之间来回复制字节数组。旧的 `fetch() + saveImage()` 仍然兼容。
+`download()` 会把响应直接写入文件，适合需要请求头的图片，也能避免把大图片完整加载进 JavaScript 内存。旧的 `fetch() + saveImage()` 仍然兼容。
 
 ## 检查与删除
 

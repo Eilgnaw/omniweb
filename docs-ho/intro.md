@@ -6,8 +6,8 @@ sidebar_position: 1
 
 Omni Widgets 让你用可视化编辑器制作鸿蒙桌面卡片和锁屏卡片。先摆好文字、图片与容器；需要动态数据时，再加一段 JavaScript。
 
-:::warning 文档跟随最新测试版
-部分组件或 API 可能尚未出现在你当前安装的版本中。如需体验最新能力，可在 App 的“联系我们”中加入测试。
+:::tip 版本差异
+不同版本支持的组件和 API 可能不同。如果页面内容与当前 App 不一致，请先更新 App；尚未正式发布的能力会在对应页面单独标注。
 :::
 
 :::tip 第一次使用？
@@ -19,11 +19,12 @@ Omni Widgets 让你用可视化编辑器制作鸿蒙桌面卡片和锁屏卡片�
 | 目标 | 从这里开始 |
 | --- | --- |
 | 第一次制作卡片 | [做出第一个卡片](./getting-started/first-widget.md) |
+| 快速定位语法、组件或 API | [文档地图](./getting-started/quickstart.md) |
 | 了解布局、数据与刷新 | [基础概念](./getting-started/concepts.md) |
 | 把 JavaScript 数据显示到组件上 | [占位符语法](./getting-started/placeholder.md) |
 | 添加卡片到锁屏 | [锁屏卡片](./getting-started/lock-screen.md) |
-| 快速查语法、组件和 API | [速查地图](./getting-started/quickstart.md) |
-| 联网、存储或读取设备数据 | [JavaScript 接口](./api/network.md) |
+| 导出并限制编辑或转发 | [导出与分享保护](./getting-started/share-protection.md) |
+| 联网、存储或读取设备数据 | [JavaScript API](./getting-started/quickstart.md#按目标找-api) |
 
 ## 鸿蒙版能做什么？
 

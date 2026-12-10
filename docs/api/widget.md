@@ -107,24 +107,23 @@ await Widget.runInApp(async () => {
 
 `Widget.update(source)` 接受两种来源：
 
-- HTTPS 下载地址。Omni 使用原生下载，不把整个包复制进 JavaScript 内存。
+- HTTPS 下载地址。
 - 当前小组件 `FileManager` 返回的 `LD:`、`LL:`、`ID:` 或 `IL:` 路径。需要自定义请求头时，可以先用 `fm.download(request, path)` 下载，再传入本地路径。
 
 更新前会检查：
 
-- 包必须是当前带 `manifest.json` 的版本化 `.omni` 格式。
-- manifest、payload、预览图和 App build 兼容性必须通过验证。
+- 文件必须是当前版本支持的 `.omni` 分享包。
 - 新包的 `Widget.type` 必须与当前组件完全一致，例如 `small` 只能更新为 `small`。
-- 受保护包需要重新申请导入授权并完成解密。
+- 受保护分享包需要重新完成导入授权。
 - 包大小不能超过 110 MB；下载和重定向必须保持 HTTPS。
 
-类型或包校验失败时，Promise 会 reject，原组件不会变化。文件和数据库替换使用事务日志；中途失败或 App 意外退出时会恢复一致状态。
+类型、格式或下载校验失败时，Promise 会 reject，原组件不会变化。
 
 :::warning 更新会覆盖组件包内容
 更新后保留当前设备上的 `Widget.id`，所以桌面、锁屏或控制中心仍然指向同一个本机组件。新包会替换名称、代码、布局、设置定义、资源、作者和权限元数据；按实例 ID 保存的 JS Storage、`FileManager` 文件和文件授权会保留。
 :::
 
-每次导出的包仍然有新的 `packageId`，这不影响原位更新。当前没有 bundle ID、更新频道或作者签名连续性；版本比较、更新说明和确认流程由组件作者负责。
+Omni 不会自动发现更新，也不会替作者判断版本新旧或下载地址是否可信。组件作者需要自行提供版本比较、更新说明和用户确认流程。
 
 ## 通过 URL 运行 JS
 

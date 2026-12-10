@@ -143,7 +143,7 @@ await btnWeather()
 - 不要用全局变量保存跨刷新状态；小组件每次时间线运行都是新的 JavaScript 上下文。
 
 :::warning Omni 的 Promise 没有静态组合方法
-桥接返回值支持 `await`，但不提供 `Promise.all()`、`Promise.race()` 或 `Promise.allSettled()`。请逐项等待，并为每项准备错误处理或缓存 fallback：
+Omni 提供的异步 API 支持 `await`，但不提供 `Promise.all()`、`Promise.race()` 或 `Promise.allSettled()`。请逐项等待，并为每项准备错误处理或缓存 fallback：
 
 ```js
 const current = await Weather.current()
@@ -152,26 +152,17 @@ const daily = await Weather.daily(5)
 ```
 :::
 
-## 用 MCP 检查 Button
+## Button 没反应时
 
-`validate_js` 只检查语法。需要确认桥接调用、状态和日志时，使用 `run_js`：
+按下面的顺序检查：
 
-1. 先用 `get_widget` 读取最新主 JS。
-2. 在主 JS 末尾追加 Button 内容，例如 `await btnWeather()`。
-3. 用相同的 `widgetId` 和类型调用 `run_js`。
-4. 检查 `logs` 中是否出现 `[error]`，并在 `dataJSON` 中确认 index、Hidden 变量和页面数据。
-5. 每个按钮都要单独运行，并至少验证一次完整切换循环，例如“概要 → 天气 → 日程 → 概要”。
+1. 先在编辑器中运行主 JavaScript，确认控制台没有错误。
+2. 确认 Button“内容”调用的函数已经在主 JavaScript 中定义，名称和大小写完全一致。
+3. 在处理函数开头和结束位置加入 `console.log()`，确认点击后代码是否完整执行。
+4. 检查需要跨刷新保留的状态是否已经写入 `Config` 或 `setValue()`。
+5. 如果状态已经变化但界面没变，检查对应组件的占位符和“隐藏”属性。
 
-常见的排错误区是只检查 index，却没有检查 `logs`。数据初始化抛错时，页面状态可能已经修改，但最终时间线仍可能保留旧内容。
-
-:::warning 修改或运行 JS 后必须检查返回内容
-调用 `replace_jscode`、`patch_widget` 或 `run_js` 后，不要因为工具调用结束就判断成功：
-
-- 先检查工具顶层的错误状态和 `errors`。
-- 执行 JS 时检查完整 `logs`，不能只看最后一个 `[result]`。
-- 检查 `dataJSON` 里的关键变量是否存在、类型是否正确，是否出现意外的 `"--"`、空数组或旧缓存值。
-- 发现 `[error]`、JavaScript 异常或关键输出缺失时，先修复并重新运行，再报告完成。
-:::
+每个 Button 都应单独点按一次；多页面小组件还应完整走一轮页面切换，确认每个页面都能进入和返回。
 
 ## 示例：切换收藏状态
 

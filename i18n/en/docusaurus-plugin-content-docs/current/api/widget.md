@@ -107,24 +107,23 @@ await Widget.runInApp(async () => {
 
 `Widget.update(source)` accepts two kinds of source:
 
-- An HTTPS download URL. Omni downloads it natively instead of copying the whole package into JavaScript memory.
+- An HTTPS download URL.
 - An `LD:`, `LL:`, `ID:`, or `IL:` path returned by the current widget's `FileManager`. For custom request headers, download with `fm.download(request, path)` first, then pass the local path.
 
 Before installing, Omni checks that:
 
-- The package uses the current versioned `.omni` format and contains `manifest.json`.
-- The manifest, payload, preview, and required app build pass validation.
+- The file is an `.omni` share package supported by the current app version.
 - The new `Widget.type` exactly matches the current widget. For example, `small` can only update to `small`.
-- A protected package receives a new import grant and is decrypted successfully.
+- A protected share completes import authorization again.
 - The package is no larger than 110 MB, and downloads and redirects stay on HTTPS.
 
-If the package or type check fails, the Promise rejects and the current widget remains unchanged. File and database replacement uses a transaction journal, so an interrupted update can recover to a consistent state.
+If type, format, or download validation fails, the Promise rejects and the current widget remains unchanged.
 
 :::warning An update replaces the widget package
 Omni preserves the device's current `Widget.id`, so existing Home Screen, Lock Screen, and Control Center configurations keep pointing to the same local widget. The new package replaces the name, code, layout, setting definitions, resources, author, and permission metadata. JS Storage, `FileManager` files, and file permissions stored under the local instance ID are preserved.
 :::
 
-Each exported release still gets a new `packageId`; that doesn't prevent an in-place update. There is currently no bundle ID, update channel, or continuous author signature. The author controls version comparison, release notes, and the confirmation flow.
+Omni doesn't discover updates automatically or decide whether a version or download address is trustworthy for the author. The widget author must provide version comparison, release notes, and a user confirmation flow.
 
 ## Run JS from a URL
 

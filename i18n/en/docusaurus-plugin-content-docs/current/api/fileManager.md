@@ -65,7 +65,7 @@ this.imagePath = path
 
 Set the Image component's Type to File and Content to `${imagePath}`.
 
-`download()` writes the response directly to a file. It works with images that need request headers and avoids copying a large image byte array back and forth between JavaScript and native code. The old `fetch() + saveImage()` flow remains compatible.
+`download()` writes the response directly to a file. It works with images that need request headers and avoids loading a large image fully into JavaScript memory. The old `fetch() + saveImage()` flow remains compatible.
 
 ## Check and remove a file
 

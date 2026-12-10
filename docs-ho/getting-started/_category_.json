@@ -1,9 +1,9 @@
 {
-  "label": "入门",
+  "label": "开始使用",
   "position": 1,
   "collapsed": false,
   "link": {
     "type": "generated-index",
-    "description": "第一次使用 Omni？从这里开始，10 分钟完成一张可以自动更新的鸿蒙卡片。"
+    "description": "第一次使用先完成一张卡片；需要查语法、组件或 API 时，再打开文档地图。"
   }
 }
