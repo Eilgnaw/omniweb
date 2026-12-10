@@ -129,13 +129,13 @@ const config: Config = {
           type: 'doc',
           docId: 'intro',
           position: 'left',
-          label: 'iOS 入门',
+          label: '入门',
         },
         {
           type: 'docSidebar',
           sidebarId: 'tutorialSidebar',
           position: 'left',
-          label: 'iOS 文档',
+          label: '组件 & 接口',
         },
         {
           to: '/docs/changelog',
@@ -172,20 +172,16 @@ const config: Config = {
           title: '文档',
           items: [
             {
-              label: 'iOS 入门',
+              label: '入门',
               to: '/docs/intro',
             },
             {
-              label: 'iOS 组件',
+              label: '组件',
               to: '/docs/components/text',
             },
             {
-              label: 'iOS JavaScript API',
+              label: '接口文档',
               to: '/docs/api/network',
-            },
-            {
-              label: 'HarmonyOS 文档',
-              to: '/ho/intro',
             },
             {
               label: '更新日志',
